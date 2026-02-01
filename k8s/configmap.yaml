@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: compute-config
+data:
+  # Points to the stable network identities provided by the StatefulSet + Headless Service
+  WORKER_NODES: "http://worker-0.worker-headless:8000,http://worker-1.worker-headless:8000,http://worker-2.worker-headless:8000"

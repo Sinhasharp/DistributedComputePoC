@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+      - name: gateway
+        # Using the same image as worker, as the codebase is shared
+        image: distributedcomputepoc-gateway:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        env:
+        - name: ROLE
+          value: "GATEWAY"
+        - name: NODE_ID
+          value: "gateway-k8s"
+        - name: WORKER_NODES
+          valueFrom:
+            configMapKeyRef:
+              name: compute-config
+              key: WORKER_NODES
+        - name: DATABASE_URL
+          value: "postgresql+asyncpg://postgres:postgres@postgres:5432/appdb"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service
+spec:
+  type: LoadBalancer # Exposes external IP (localhost in Docker Desktop)
+  selector:
+    app: gateway
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000

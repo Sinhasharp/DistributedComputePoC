@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: worker
+spec:
+  serviceName: "worker-headless"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+      - name: worker
+        # Assuming we build locally or push to a registry. 
+        # For Minikube/Docker Desktop, we need imagePullPolicy: Never or IfNotPresent if built locally.
+        image: distributedcomputepoc-worker-1:latest 
+        imagePullPolicy: IfNotPresent # Use local image if available (Docker Desktop K8s)
+        ports:
+        - containerPort: 8000
+        env:
+        - name: ROLE
+          value: "WORKER"
+        # Dynamic configuration using Downward API
+        - name: NODE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        readinessProbe:
+          exec:
+            command: ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+          initialDelaySeconds: 5
+          periodSeconds: 10
